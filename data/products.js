@@ -1,0 +1,66 @@
+// You can replace this with your real dataset later.
+export const products = [
+  {
+    id: "1",
+    name: "Turmeric Powder",
+    price: 5.99,
+    slug: "turmeric-powder",
+    image: null,
+    rating: 4.7,
+    origin: "India",
+    description: "Golden turmeric with warm, earthy aroma. Perfect for curries and lattes.",
+  },
+  {
+    id: "2",
+    name: "Ground Cumin",
+    price: 4.49,
+    slug: "ground-cumin",
+    image: null,
+    rating: 4.6,
+    origin: "Turkey",
+    description: "Nutty and peppery cumin for bold depth in savory dishes.",
+  },
+  {
+    id: "3",
+    name: "Garam Masala",
+    price: 6.99,
+    slug: "garam-masala",
+    image: null,
+    rating: 4.8,
+    origin: "India",
+    description: "A warming blend for finishing curries with rich, rounded flavor.",
+  },
+  {
+    id: "4",
+    name: "Green Cardamom Pods",
+    price: 8.5,
+    slug: "green-cardamom-pods",
+    image: null,
+    rating: 4.5,
+    origin: "Guatemala",
+    description: "Fragrant pods for desserts, tea, and spice blends.",
+  },
+  {
+    id: "5",
+    name: "Black Mustard Seeds",
+    price: 3.99,
+    slug: "black-mustard-seeds",
+    image: null,
+    rating: 4.4,
+    origin: "Canada",
+    description: "Pungent seeds that pop with nutty heat when tempered in oil.",
+  },
+  {
+    id: "6",
+    name: "Kashmiri Chili Powder",
+    price: 7.25,
+    slug: "kashmiri-chili-powder",
+    image: null,
+    rating: 4.7,
+    origin: "India",
+    description: "Vibrant color with moderate heat; ideal for tandoori marinades.",
+  },
+]
+
+export const categories = []
+export default products
