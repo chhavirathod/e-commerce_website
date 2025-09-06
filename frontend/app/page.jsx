@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Header } from "@/components/header"
-import { Card, CardContent } from "@/frontend/components/ui/card"
-import { Skeleton } from "@/frontend/components/ui/skeleton"
-import * as productsModule from "@/frontend/data/products"
+import { Card, CardContent } from "@/components/ui/card"
+import { Skeleton } from "../components/ui/skeleton"
+import * as productsModule from "../data/products"
 import { ProductCard, toSlug } from "@/components/product-card"
 
 function normalizeProducts(raw) {
