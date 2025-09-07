@@ -7,12 +7,11 @@ import { supabase } from './lib/supabase';
 const app = express();
 app.use(express.json());
 
-app.get('/supabase/health', async (req, res) => {
+app.get('/supabase/users', async (req, res) => {
   try {
     const { data, error } = await supabase
-      .from('health_check')
-      .select('*')
-      .limit(1);
+      .from('users')
+      .select('*');
 
     if (error) return res.status(500).json({ success: false, error: error.message });
 
