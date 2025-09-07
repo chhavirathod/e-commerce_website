@@ -7,14 +7,53 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useStore } from "@/lib/store"
 import { CartSheetContent } from "@/components/cart-sheet"
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import AuthPage from "../auth/auth-page"
+import { supabase } from '../src/supabaseClient';
 
 export function Header() {
   const count = useStore((s) => s.count)
-  const isSignedIn = useStore((s) => s.isSignedIn)
+  const isSignedIn = useStore((s) => s.isSignedIn);
   const signIn = useStore((s) => s.signIn)
   const signOut = useStore((s) => s.signOut)
   const [q, setQ] = useState("")
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session) {
+        signIn();
+      } else {
+        signOut();
+      }
+      setIsModalOpen(false); // Close the modal after a sign-in or sign-out event
+    });
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
+  }, [signIn, signOut]);
+
+  const handleAuthClick = () => {
+    if (isSignedIn) {
+      handleSignOut();
+    } else {
+      handleSignIn();
+    }
+  };
+
+  const handleSignIn = () => {
+    setIsModalOpen(true);
+  };
+
+  const handleSignOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      console.error('Error signing out:', error.message);
+    } else {
+      window.location.href = '/'; 
+    }
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/60">
@@ -72,7 +111,7 @@ export function Header() {
 
           <Button
             variant="ghost"
-            onClick={() => (isSignedIn ? signOut() : signIn())}
+            onClick={handleAuthClick}
             aria-label={isSignedIn ? "Sign out" : "Sign in"}
           >
             <User className="mr-2 h-4 w-4" />
@@ -94,6 +133,21 @@ export function Header() {
           />
         </div>
       </div>
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50">
+          <div style={{marginTop: '90vh'}} className="relative w-full max-w-sm p-8 mt-90vh bg-white rounded-lg shadow-lg">
+            <button
+              className="absolute top-2 right-2 text-gray-400 hover:text-gray-600 focus:outline-none"
+              onClick={() => setIsModalOpen(false)}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+            <AuthPage />
+          </div>
+        </div>
+      )}
     </header>
   )
 }

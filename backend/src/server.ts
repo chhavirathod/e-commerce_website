@@ -2,7 +2,7 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 import express from 'express';
-import { supabase } from './lib/supabase';
+import { supabase } from './lib/supabaseClient';
 
 const app = express();
 app.use(express.json());
