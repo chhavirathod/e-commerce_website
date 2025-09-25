@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import { Header } from "@/components/header"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "../components/ui/skeleton"
@@ -25,7 +26,21 @@ function normalizeProducts(raw) {
 export default function Page() {
   const [loading, setLoading] = useState(true)
 
+  const searchParams = useSearchParams()
+  const searchQuery = searchParams.get('q') || ''
+
   const products = useMemo(() => normalizeProducts(productsModule), [])
+
+  const filteredProducts = useMemo(() => {
+    if (!searchQuery) {
+      return products
+    }
+    const lowerCaseQuery = searchQuery.toLowerCase()
+    return products.filter(product =>
+      product.name.toLowerCase().includes(lowerCaseQuery) ||
+      (product.description && product.description.toLowerCase().includes(lowerCaseQuery))
+    )
+  }, [searchQuery, products])
 
   useEffect(() => {
     const t = setTimeout(() => setLoading(false), 1500)
@@ -66,7 +81,7 @@ export default function Page() {
           <h2 className="text-pretty text-2xl font-semibold">Our Bestsellers</h2>
 
           <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {loading
+            {loading && !searchQuery
               ? Array.from({ length: 8 }).map((_, i) => (
                   <Card key={i} className="h-full">
                     <CardContent className="p-4">
@@ -82,7 +97,7 @@ export default function Page() {
                     </CardContent>
                   </Card>
                 ))
-              : products.slice(0, 8).map((p, i) => (
+              : filteredProducts.map((p, i) => ( 
                   <ProductCard
                     key={p.id ?? i}
                     product={{
