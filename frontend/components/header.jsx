@@ -30,6 +30,9 @@ export function Header() {
   const [history, setHistory] = useState([]);
   const router = useRouter();
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const saveCart = useStore((s) => s.saveCart);
+  const loadCart = useStore((s) => s.loadCart);
+  const clear = useStore((s) => s.clear); 
 
   useEffect(() => {
     const savedHistory =
@@ -38,12 +41,27 @@ export function Header() {
   }, []);
 
   useEffect(() => {
+    const initialLoad = async () => {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+            signIn();
+            await loadCart(session.user.id);
+        }
+    };
+    initialLoad();
+    }, []);
+
+  useEffect(() => {
     const { data: authListener } = supabase.auth.onAuthStateChange(
-      (event, session) => {
+      async (event, session) => {
         if (session) {
           signIn();
+          if (event === 'SIGNED_IN') {
+          await loadCart(session.user.id);
+        }
         } else {
           signOut();
+          clear();
         }
         setIsModalOpen(false);
       }
@@ -52,7 +70,7 @@ export function Header() {
     return () => {
       authListener.subscription.unsubscribe();
     };
-  }, [signIn, signOut]);
+  }, [signIn, signOut, loadCart, clear]);
 
   const handleAuthClick = () => {
     if (isSignedIn) {
@@ -67,13 +85,20 @@ export function Header() {
   };
 
   const handleSignOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error("Error signing out:", error.message);
-    } else {
-      window.location.href = "/";
-    }
-  };
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (user) {
+    // Save the cart before signing out
+    await saveCart(user.id);
+  }
+
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    console.error('Error signing out:', error.message);
+  } else {
+    window.location.href = '/';
+  }
+};
 
   const suggestions = useMemo(() => {
     if (q.length === 0) return [];
@@ -162,7 +187,7 @@ export function Header() {
               value={q}
               onChange={handleInputChange}
               onKeyDown={handleSearch}
-              onFocus={() => setShowDropdown(true)}
+              onFocus={handleInputFocus}
               onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
               placeholder="Search spices, herbs, blends..."
               className="pl-9"
@@ -180,7 +205,7 @@ export function Header() {
                         index === highlightedIndex ? 'bg-gray-200' : 'hover:bg-gray-100'
                       } flex justify-between items-center`}
                       onClick={() => handleDropdownItemClick(p.name)}
-                      onMouseEnter={() => setHighlightedIndex(index)} // 👈 Add mouse hover to change highlight
+                      onMouseEnter={() => setHighlightedIndex(index)}
                     >
                       {p.name}
                     </div>

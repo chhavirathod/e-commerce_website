@@ -13,6 +13,8 @@ export function CartSheetContent() {
   const decrement = useStore((s) => s.decrement)
   const removeItem = useStore((s) => s.removeItem)
   const subtotal = useStore((s) => s.subtotal)
+  const total = useStore((s) => s.total)
+  const tax = Number((total - subtotal).toFixed(2))
 
   if (!items.length) {
     return (
