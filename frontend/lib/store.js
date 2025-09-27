@@ -5,31 +5,31 @@ export const useCart = create((set, get) => ({
   // cart
   items: [],
   addItem: (item, qty = 1) =>
-    set((state) => {
-      const idx = state.items.findIndex((i) => i.id === item.id);
-      if (idx > -1) {
-        const updated = [...state.items];
-        updated[idx] = {
-          ...updated[idx],
-          quantity: updated[idx].quantity + qty,
-        };
-        return { items: updated };
-      }
-      return { items: [...state.items, { ...item, quantity: qty }] };
-    }),
+  set((state) => {
+    const idx = state.items.findIndex((i) => i.id === item.id);
+    if (idx > -1) {
+      const updated = [...state.items];
+      updated[idx] = {
+      ...updated[idx],
+      quantity: updated[idx].quantity + qty,
+      };
+      return { items: updated };
+    }
+    return { items: [...state.items, { ...item, price: Number(item.price), quantity: qty }] };
+  }),
   add: (item, qty = 1) =>
-    set((state) => {
-      const idx = state.items.findIndex((i) => i.id === item.id);
-      if (idx > -1) {
-        const updated = [...state.items];
-        updated[idx] = {
-          ...updated[idx],
-          quantity: updated[idx].quantity + qty,
-        };
-        return { items: updated };
-      }
-      return { items: [...state.items, { ...item, quantity: qty }] };
-    }),
+  set((state) => {
+   const idx = state.items.findIndex((i) => i.id === item.id);
+   if (idx > -1) {
+    const updated = [...state.items];
+    updated[idx] = {
+     ...updated[idx],
+     quantity: updated[idx].quantity + qty,
+    };
+    return { items: updated };
+   }
+   return { items: [...state.items, { ...item, price: Number(item.price), quantity: qty }] };
+  }),
   removeItem: (id) =>
     set((state) => ({ items: state.items.filter((i) => i.id !== id) })),
   increment: (id) =>
@@ -51,7 +51,7 @@ export const useCart = create((set, get) => ({
       .from("user_carts")
       .select("items")
       .eq("user_id", userId)
-      .single();
+      .maybeSingle();
 
     if (error && error.code !== "PGRST116") {
       console.error("Supabase Error loading cart:", error);
@@ -61,16 +61,35 @@ export const useCart = create((set, get) => ({
     set({ items: loadedItems });
   },
 
+  // frontend/lib/store.js (REPLACEMENT for saveCart)
+
   // Saves the current cart to Supabase for the given user ID
   saveCart: async (userId) => {
     const items = get().items;
+    
+    // 👇 CRITICAL FIX: Create a clean payload with only necessary fields
+    const cleanPayload = items.map(item => ({
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      quantity: item.quantity,
+      slug: item.slug, 
+      image: item.image,
+    }));
+    
+    console.log("Saving Cart Payload:", cleanPayload); // Log the clean data
+    
     if (!userId) return;
 
     const { error } = await supabase
-      .from("user_carts")
-      .upsert({ user_id: userId, items: items }, { onConflict: "user_id" });
-
-    if (error) console.error("Supabase Error saving cart:", error);
+        .from('user_carts')
+        .upsert({ user_id: userId, items: cleanPayload }, { onConflict: 'user_id' }); // Use cleanPayload
+    
+    if (error) {
+        console.error('Supabase Error saving cart:', error);
+    } else {
+        console.log("Cart saved successfully! Unfreezing sign-out.");
+    }
   },
 
   // derived
@@ -78,15 +97,12 @@ export const useCart = create((set, get) => ({
     return get().items.reduce((acc, i) => acc + i.quantity, 0);
   },
   get subtotal() {
-    return Number(
-      get()
-        .items.reduce((acc, i) => acc + i.price * i.quantity, 0)
-        .toFixed(2)
-    );
+    const rawSubtotal = get().items.reduce((acc, i) => acc + (Number(i.price) * i.quantity), 0);
+  return Number(rawSubtotal.toFixed(2)); 
   },
   get total() {
     const sub = get().subtotal;
-    const taxRate = 0.08; // Example: 8% tax
+    const taxRate = 0.08; 
     const tax = sub * taxRate;
     return Number((sub + tax).toFixed(2));
   },

@@ -26,7 +26,7 @@ export function ProductCard({ product }) {
       {
         id: product.id,
         name: product.name,
-        price: product.price,
+        price: Number(product.price),
         image: product.image,
         slug: product.slug,
       },
@@ -52,6 +52,7 @@ export function ProductCard({ product }) {
               src={imgSrc || "/placeholder.svg"}
               alt={product.name}
               fill
+              priority
               sizes="(min-width: 768px) 25vw, 50vw"
               className="object-cover transition-transform duration-300 hover:scale-105"
             />

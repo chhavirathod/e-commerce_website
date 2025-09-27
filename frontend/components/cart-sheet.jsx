@@ -79,6 +79,14 @@ export function CartSheetContent() {
           <span className="text-sm text-muted-foreground">Subtotal</span>
           <span className="text-base font-semibold tabular-nums">${subtotal.toFixed(2)}</span>
         </div>
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-muted-foreground">Tax (8%)</span>
+          <span className="text-base tabular-nums">${tax.toFixed(2)}</span>
+        </div>
+        <div className="flex items-center justify-between border-t pt-2">
+          <span className="text-base font-semibold">Total</span>
+          <span className="text-lg font-bold tabular-nums">${total.toFixed(2)}</span>
+        </div>
         <Button asChild className="w-full bg-amber-700 hover:bg-amber-800">
           <Link href="/checkout">Proceed to checkout</Link>
         </Button>
