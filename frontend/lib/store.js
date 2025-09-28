@@ -1,3 +1,4 @@
+//frontend\lib\store.js
 import { create } from "zustand";
 import { supabase } from "../src/supabaseClient";
 
@@ -53,7 +54,7 @@ export const useCart = create((set, get) => ({
       .eq("user_id", userId)
       .maybeSingle();
 
-    if (error && error.code !== "PGRST116") {
+    if (error) {
       console.error("Supabase Error loading cart:", error);
     }
 
@@ -97,8 +98,14 @@ export const useCart = create((set, get) => ({
     return get().items.reduce((acc, i) => acc + i.quantity, 0);
   },
   get subtotal() {
-    const rawSubtotal = get().items.reduce((acc, i) => acc + (Number(i.price) * i.quantity), 0);
-  return Number(rawSubtotal.toFixed(2)); 
+    const rawSubtotal = get().items.reduce((acc, i) => {
+        console.log(`Current Acc: ${acc}, Item Price: ${i.price}, Item Qty: ${i.quantity}`); 
+        return acc + (Number(i.price) * i.quantity);
+    }, 0);
+    
+    console.log("Raw Subtotal Result:", rawSubtotal);
+    
+    return Number(rawSubtotal.toFixed(2));
   },
   get total() {
     const sub = get().subtotal;

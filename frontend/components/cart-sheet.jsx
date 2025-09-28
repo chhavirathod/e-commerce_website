@@ -1,20 +1,26 @@
-"use client"
+//frontend\components\cart-sheet.jsx
 
-import Image from "next/image"
-import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
-import { Minus, Plus, Trash } from "lucide-react"
-import { useStore } from "@/lib/store"
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { Minus, Plus, Trash } from "lucide-react";
+import { useStore } from "@/lib/store";
 
 export function CartSheetContent() {
-  const items = useStore((s) => s.items)
-  const increment = useStore((s) => s.increment)
-  const decrement = useStore((s) => s.decrement)
-  const removeItem = useStore((s) => s.removeItem)
-  const subtotal = useStore((s) => s.subtotal)
-  const total = useStore((s) => s.total)
-  const tax = Number((total - subtotal).toFixed(2))
+  const { items, increment, decrement, removeItem } = useStore();
+
+  const count = items.reduce(
+    (sum, item) => sum + parseInt(item.quantity || 0),
+    0
+  );
+  const subtotal = items.reduce((sum, item) => {
+    return sum + parseFloat(item.price || 0) * parseInt(item.quantity || 0);
+  }, 0);
+  const tax = subtotal * 0.08;
+  const total = subtotal + tax;
 
   if (!items.length) {
     return (
@@ -24,21 +30,31 @@ export function CartSheetContent() {
           <Link href="/">Start shopping</Link>
         </Button>
       </div>
-    )
+    );
   }
 
   return (
     <div className="flex h-full flex-col">
       <ul className="flex-1 space-y-3 overflow-y-auto py-4 pr-1">
         {items.map((item) => {
-          const imgSrc = item.image || `/placeholder.svg?height=80&width=80&query=spice%20jar%20thumbnail`
+          const imgSrc =
+            item.image ||
+            `/placeholder.svg?height=80&width=80&query=spice%20jar%20thumbnail`;
           return (
             <li key={item.id} className="flex items-center gap-3">
               <div className="relative h-16 w-16 overflow-hidden rounded-md border">
-                <Image src={imgSrc || "/placeholder.svg"} alt={item.name} fill className="object-cover" />
+                <Image
+                  src={imgSrc || "/placeholder.svg"}
+                  alt={item.name}
+                  fill
+                  className="object-cover"
+                />
               </div>
               <div className="min-w-0 flex-1">
-                <Link href={`/product/${item.slug}`} className="line-clamp-1 font-medium">
+                <Link
+                  href={`/product/${item.slug}`}
+                  className="line-clamp-1 font-medium"
+                >
                   {item.name}
                 </Link>
                 <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
@@ -59,7 +75,9 @@ export function CartSheetContent() {
                       <Plus className="h-4 w-4" />
                     </button>
                   </div>
-                  <span className="tabular-nums">${(item.price * item.quantity).toFixed(2)}</span>
+                  <span className="tabular-nums">
+                    ${(item.price * item.quantity).toFixed(2)}
+                  </span>
                 </div>
               </div>
               <button
@@ -70,14 +88,16 @@ export function CartSheetContent() {
                 <Trash className="h-4 w-4" />
               </button>
             </li>
-          )
+          );
         })}
       </ul>
       <Separator />
       <div className="space-y-3 py-4">
         <div className="flex items-center justify-between">
           <span className="text-sm text-muted-foreground">Subtotal</span>
-          <span className="text-base font-semibold tabular-nums">${subtotal.toFixed(2)}</span>
+          <span className="text-base font-semibold tabular-nums">
+            ${subtotal.toFixed(2)}
+          </span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-sm text-muted-foreground">Tax (8%)</span>
@@ -85,7 +105,9 @@ export function CartSheetContent() {
         </div>
         <div className="flex items-center justify-between border-t pt-2">
           <span className="text-base font-semibold">Total</span>
-          <span className="text-lg font-bold tabular-nums">${total.toFixed(2)}</span>
+          <span className="text-lg font-bold tabular-nums">
+            ${total.toFixed(2)}
+          </span>
         </div>
         <Button asChild className="w-full bg-amber-700 hover:bg-amber-800">
           <Link href="/checkout">Proceed to checkout</Link>
@@ -95,5 +117,5 @@ export function CartSheetContent() {
         </Button>
       </div>
     </div>
-  )
+  );
 }

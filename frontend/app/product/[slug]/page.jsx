@@ -1,3 +1,5 @@
+//frontend\app\product\[slug]\page.jsx
+
 "use client"
 
 import { useParams } from "next/navigation"

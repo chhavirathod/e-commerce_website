@@ -88,9 +88,13 @@ export function Header() {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (user) {
-    // Save the cart before signing out
-    await saveCart(user.id);
-  }
+        try {
+            await saveCart(user.id);
+            console.log("Cart saved successfully before logout.");
+        } catch (e) {
+            console.error("Cart save failed during logout, proceeding anyway:", e);
+        }
+    }
 
   const { error } = await supabase.auth.signOut();
   if (error) {
@@ -261,7 +265,7 @@ export function Header() {
                 )}
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-full sm:max-w-md">
+            <SheetContent side="right" className="w-full sm:max-w-md" aria-describedby={undefined}>
               <SheetHeader>
                 <SheetTitle>Your cart</SheetTitle>
               </SheetHeader>
