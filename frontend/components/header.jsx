@@ -1,3 +1,4 @@
+//frontend\components\header.jsx
 "use client";
 
 import Link from "next/link";
@@ -33,6 +34,7 @@ export function Header() {
   const saveCart = useStore((s) => s.saveCart);
   const loadCart = useStore((s) => s.loadCart);
   const clear = useStore((s) => s.clear); 
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
 
   useEffect(() => {
     const savedHistory =
@@ -42,11 +44,13 @@ export function Header() {
 
   useEffect(() => {
     const initialLoad = async () => {
+        setIsAuthLoading(true); 
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
             signIn();
             await loadCart(session.user.id);
         }
+        setIsAuthLoading(false); 
     };
     initialLoad();
     }, []);
@@ -54,6 +58,7 @@ export function Header() {
   useEffect(() => {
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
+        setIsAuthLoading(true); 
         if (session) {
           signIn();
           if (event === 'SIGNED_IN') {
@@ -64,6 +69,7 @@ export function Header() {
           clear();
         }
         setIsModalOpen(false);
+        setIsAuthLoading(false); 
       }
     );
 
@@ -277,6 +283,7 @@ export function Header() {
             variant="ghost"
             onClick={handleAuthClick}
             aria-label={isSignedIn ? "Sign out" : "Sign in"}
+            disabled={isAuthLoading} 
           >
             <User className="mr-2 h-4 w-4" />
             {isSignedIn ? "Sign out" : "Sign in"}

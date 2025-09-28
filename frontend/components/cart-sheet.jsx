@@ -112,7 +112,14 @@ export function CartSheetContent() {
         <Button asChild className="w-full bg-amber-700 hover:bg-amber-800">
           <Link href="/checkout">Proceed to checkout</Link>
         </Button>
-        <Button variant="outline" asChild className="w-full bg-transparent">
+        <Button
+          variant="outline"
+          asChild
+          className="w-full bg-transparent"
+          onClick={() => {
+            useStore.getState().saveCart();
+          }}
+        >
           <Link href="/cart">View full cart</Link>
         </Button>
       </div>

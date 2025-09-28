@@ -62,13 +62,12 @@ export const useCart = create((set, get) => ({
     set({ items: loadedItems });
   },
 
-  // frontend/lib/store.js (REPLACEMENT for saveCart)
-
-  // Saves the current cart to Supabase for the given user ID
   saveCart: async (userId) => {
     const items = get().items;
     
-    // 👇 CRITICAL FIX: Create a clean payload with only necessary fields
+    const { data: userData } = await supabase.auth.getUser();
+    const userEmail = userData.user?.email || 'unknown@example.com'; 
+
     const cleanPayload = items.map(item => ({
       id: item.id,
       name: item.name,
@@ -78,13 +77,17 @@ export const useCart = create((set, get) => ({
       image: item.image,
     }));
     
-    console.log("Saving Cart Payload:", cleanPayload); // Log the clean data
+    console.log("Saving Cart Payload:", cleanPayload);
     
     if (!userId) return;
 
     const { error } = await supabase
         .from('user_carts')
-        .upsert({ user_id: userId, items: cleanPayload }, { onConflict: 'user_id' }); // Use cleanPayload
+        .upsert({ 
+            user_id: userId, 
+            email: userEmail,
+            items: cleanPayload 
+        }, { onConflict: 'user_id' });
     
     if (error) {
         console.error('Supabase Error saving cart:', error);
