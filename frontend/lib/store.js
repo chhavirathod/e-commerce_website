@@ -5,57 +5,84 @@ import { supabase } from "../src/supabaseClient";
 export const useCart = create((set, get) => ({
   // cart
   items: [],
-  addItem: (item, qty = 1) =>
-  set((state) => {
-    const idx = state.items.findIndex((i) => i.id === item.id);
-    if (idx > -1) {
+  addItem: async (item, qty = 1) => {
+    set((state) => {
+      const idx = state.items.findIndex((i) => i.id === item.id);
+      if (idx > -1) {
+        const updated = [...state.items];
+        updated[idx] = {
+        ...updated[idx],
+        quantity: updated[idx].quantity + qty,
+        };
+        return { items: updated };
+      }
+      return { items: [...state.items, { ...item, price: Number(item.price), quantity: qty }] };
+    });
+    
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.id) await get().saveCart(user.id);
+  },
+  add: async (item, qty = 1) => {
+    set((state) => {
+     const idx = state.items.findIndex((i) => i.id === item.id);
+     if (idx > -1) {
       const updated = [...state.items];
       updated[idx] = {
-      ...updated[idx],
-      quantity: updated[idx].quantity + qty,
+       ...updated[idx],
+       quantity: updated[idx].quantity + qty,
       };
       return { items: updated };
-    }
-    return { items: [...state.items, { ...item, price: Number(item.price), quantity: qty }] };
-  }),
-  add: (item, qty = 1) =>
-  set((state) => {
-   const idx = state.items.findIndex((i) => i.id === item.id);
-   if (idx > -1) {
-    const updated = [...state.items];
-    updated[idx] = {
-     ...updated[idx],
-     quantity: updated[idx].quantity + qty,
-    };
-    return { items: updated };
-   }
-   return { items: [...state.items, { ...item, price: Number(item.price), quantity: qty }] };
-  }),
-  removeItem: (id) =>
-    set((state) => ({ items: state.items.filter((i) => i.id !== id) })),
-  increment: (id) =>
+     }
+     return { items: [...state.items, { ...item, price: Number(item.price), quantity: qty }] };
+    });
+    
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.id) await get().saveCart(user.id);
+  },
+  removeItem: async (id) => {
+    set((state) => ({ items: state.items.filter((i) => i.id !== id) }));
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.id) await get().saveCart(user.id);
+  },
+  increment: async (id) => {
     set((state) => ({
       items: state.items.map((i) =>
         i.id === id ? { ...i, quantity: i.quantity + 1 } : i
       ),
-    })),
-  decrement: (id) =>
+    }));
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.id) await get().saveCart(user.id);
+  },
+  decrement: async (id) => {
     set((state) => ({
       items: state.items.map((i) =>
         i.id === id ? { ...i, quantity: Math.max(1, i.quantity - 1) } : i
       ),
-    })),
-  clear: () => set({ items: [] }),
+    }));
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.id) await get().saveCart(user.id);
+  },
+  clear: async () => {
+    set({ items: [] });
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.id) await get().saveCart(user.id);
+  },
   loadCart: async (userId) => {
     if (!userId) return;
     const { data, error } = await supabase
       .from("user_carts")
       .select("items")
       .eq("user_id", userId)
-      .maybeSingle();
+      .single();
 
     if (error) {
-      console.error("Supabase Error loading cart:", error);
+      if (error.code === 'PGRST116') {
+        // No cart found - that's okay
+        set({ items: [] });
+      } else {
+        console.error("Supabase Error loading cart:", error.message || error);
+      }
+      return;
     }
 
     const loadedItems = data ? data.items : [];
@@ -77,22 +104,23 @@ export const useCart = create((set, get) => ({
       image: item.image,
     }));
     
-    console.log("Saving Cart Payload:", cleanPayload);
-    
     if (!userId) return;
 
+    // Use upsert with proper conflict resolution
     const { error } = await supabase
-        .from('user_carts')
-        .upsert({ 
-            user_id: userId, 
-            email: userEmail,
-            items: cleanPayload 
-        }, { onConflict: 'user_id' });
+      .from('user_carts')
+      .upsert({ 
+        user_id: userId, 
+        email: userEmail,
+        items: cleanPayload
+      }, { 
+        onConflict: 'user_id'
+      });
     
     if (error) {
-        console.error('Supabase Error saving cart:', error);
+      console.error('Supabase Error saving cart:', error.message || error);
     } else {
-        console.log("Cart saved successfully! Unfreezing sign-out.");
+      console.log("Cart saved successfully!");
     }
   },
 
