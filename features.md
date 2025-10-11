@@ -9,9 +9,9 @@ This page explains what’s working today, what’s left, what matters most, and
 - Frontend setup: Next.js, Tailwind, shadcn/ui, basic toasts and skeletons.
 - Backend starter: Express server runs; Supabase client is configured.
 - Database models are defined in Prisma (users, products, orders, etc.).
+- Accounts: sign up/sign in, Google login, profile, addresses, order history.
 
 ## What’s left to build
-- Accounts: sign up/sign in, Google login, profile, addresses, order history.
 - Product catalog: category pages, search and filters, use real data from the database (I will provide this afterwards), stock, reviews.
 - Checkout and payments: simple checkout steps, choose address, pay with Stripe, confirmation page.
 - Wishlist and basic “you may also like” recommendations (Low priority as of now).
@@ -20,8 +20,8 @@ This page explains what’s working today, what’s left, what matters most, and
 
 ## Priorities
 - High (do next)
-   - Sign up/sign in with Supabase.
-   - Seed database and expose a Products API; switch frontend to use it.
+   - Sign up/sign in with Supabase. DONE
+   - Seed database and expose a Products API; switch frontend to use it. 
    - Product listing and category pages.
    - Checkout basics and Stripe payment.
    - Order confirmation and a simple order history.

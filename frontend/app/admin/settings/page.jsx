@@ -1,199 +1,209 @@
 'use client';
 
-import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useEffect, useState } from 'react';
+import { useAdminStore } from '@/lib/adminStore';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Settings as SettingsIcon, Bell, Lock, Database } from 'lucide-react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Eye } from 'lucide-react';
 
-export default function Settings() {
-  const [settings, setSettings] = useState({
-    siteName: 'My E-commerce Store',
-    siteEmail: 'admin@store.com',
-    currency: 'USD',
-    taxRate: '8',
-    enableNotifications: true,
-    lowStockAlert: true,
-    lowStockThreshold: '10',
-    enableMaintenance: false,
-  });
+export default function OrderManagement() {
+  const { orders, loadingOrders, fetchOrders, updateOrderStatus } = useAdminStore();
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+  const [filterStatus, setFilterStatus] = useState('all');
 
-  const handleSave = () => {
-    alert('Settings saved successfully!');
+  useEffect(() => {
+    fetchOrders();
+  }, []);
+
+  const handleStatusChange = async (orderId, newStatus) => {
+    await updateOrderStatus(orderId, newStatus);
   };
+
+  const getStatusColor = (status) => {
+    const colors = {
+      pending: 'bg-yellow-100 text-yellow-800',
+      processing: 'bg-blue-100 text-blue-800',
+      dispatched: 'bg-purple-100 text-purple-800',
+      delivered: 'bg-green-100 text-green-800',
+      cancelled: 'bg-red-100 text-red-800',
+    };
+    return colors[status] || 'bg-gray-100 text-gray-800';
+  };
+
+  const filteredOrders = filterStatus === 'all' 
+    ? orders 
+    : orders.filter(o => o.status === filterStatus);
 
   return (
     <div>
-      <h1 className="text-3xl font-bold mb-8">Settings</h1>
+      <div className="flex justify-between items-center mb-8">
+        <h1 className="text-3xl font-bold">Order Management</h1>
+        <Select value={filterStatus} onValueChange={setFilterStatus}>
+          <SelectTrigger className="w-48">
+            <SelectValue placeholder="Filter by status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Orders</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="processing">Processing</SelectItem>
+            <SelectItem value="dispatched">Dispatched</SelectItem>
+            <SelectItem value="delivered">Delivered</SelectItem>
+            <SelectItem value="cancelled">Cancelled</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
 
-      <Tabs defaultValue="general" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="general">
-            <SettingsIcon className="h-4 w-4 mr-2" />
-            General
-          </TabsTrigger>
-          <TabsTrigger value="notifications">
-            <Bell className="h-4 w-4 mr-2" />
-            Notifications
-          </TabsTrigger>
-          <TabsTrigger value="security">
-            <Lock className="h-4 w-4 mr-2" />
-            Security
-          </TabsTrigger>
-          <TabsTrigger value="system">
-            <Database className="h-4 w-4 mr-2" />
-            System
-          </TabsTrigger>
-        </TabsList>
+      {loadingOrders ? (
+        <div>Loading orders...</div>
+      ) : (
+        <Card>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Order #</TableHead>
+                <TableHead>Customer</TableHead>
+                <TableHead>Total</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredOrders.map((order) => (
+                <TableRow key={order.id}>
+                  <TableCell className="font-mono">{order.order_number}</TableCell>
+                  <TableCell>{order.customer_name || order.customer_email}</TableCell>
+                  <TableCell>${parseFloat(order.total_amount).toFixed(2)}</TableCell>
+                  <TableCell>
+                    <Select
+                      value={order.status}
+                      onValueChange={(value) => handleStatusChange(order.id, value)}
+                    >
+                      <SelectTrigger className="w-32">
+                        <Badge className={getStatusColor(order.status)}>
+                          {order.status}
+                        </Badge>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="processing">Processing</SelectItem>
+                        <SelectItem value="dispatched">Dispatched</SelectItem>
+                        <SelectItem value="delivered">Delivered</SelectItem>
+                        <SelectItem value="cancelled">Cancelled</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </TableCell>
+                  <TableCell>
+                    {new Date(order.created_at).toLocaleDateString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        setSelectedOrder(order);
+                        setShowModal(true);
+                      }}
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
 
-        <TabsContent value="general">
-          <Card>
-            <CardHeader>
-              <CardTitle>General Settings</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="siteName">Site Name</Label>
-                <Input
-                  id="siteName"
-                  value={settings.siteName}
-                  onChange={(e) => setSettings({ ...settings, siteName: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="siteEmail">Site Email</Label>
-                <Input
-                  id="siteEmail"
-                  type="email"
-                  value={settings.siteEmail}
-                  onChange={(e) => setSettings({ ...settings, siteEmail: e.target.value })}
-                />
-              </div>
+      {/* Order Details Modal */}
+      <Dialog open={showModal} onOpenChange={setShowModal}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Order Details</DialogTitle>
+          </DialogHeader>
+          {selectedOrder && (
+            <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="currency">Currency</Label>
-                  <Input
-                    id="currency"
-                    value={settings.currency}
-                    onChange={(e) => setSettings({ ...settings, currency: e.target.value })}
-                  />
+                <div>
+                  <p className="text-sm text-gray-500">Order Number</p>
+                  <p className="font-mono font-semibold">{selectedOrder.order_number}</p>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="taxRate">Tax Rate (%)</Label>
-                  <Input
-                    id="taxRate"
-                    type="number"
-                    value={settings.taxRate}
-                    onChange={(e) => setSettings({ ...settings, taxRate: e.target.value })}
-                  />
+                <div>
+                  <p className="text-sm text-gray-500">Status</p>
+                  <Badge className={getStatusColor(selectedOrder.status)}>
+                    {selectedOrder.status}
+                  </Badge>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500">Customer</p>
+                  <p className="font-semibold">{selectedOrder.customer_name}</p>
+                  <p className="text-sm">{selectedOrder.customer_email}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500">Order Date</p>
+                  <p className="font-semibold">
+                    {new Date(selectedOrder.created_at).toLocaleDateString()}
+                  </p>
                 </div>
               </div>
-              <Button onClick={handleSave}>Save Changes</Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
 
-        <TabsContent value="notifications">
-          <Card>
-            <CardHeader>
-              <CardTitle>Notification Settings</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label>Enable Notifications</Label>
-                  <p className="text-sm text-gray-500">Receive email notifications for important events</p>
-                </div>
-                <Switch
-                  checked={settings.enableNotifications}
-                  onCheckedChange={(checked) => setSettings({ ...settings, enableNotifications: checked })}
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label>Low Stock Alerts</Label>
-                  <p className="text-sm text-gray-500">Get notified when product stock is low</p>
-                </div>
-                <Switch
-                  checked={settings.lowStockAlert}
-                  onCheckedChange={(checked) => setSettings({ ...settings, lowStockAlert: checked })}
-                />
-              </div>
-              {settings.lowStockAlert && (
+              <div>
+                <p className="text-sm text-gray-500 mb-2">Items</p>
                 <div className="space-y-2">
-                  <Label htmlFor="threshold">Low Stock Threshold</Label>
-                  <Input
-                    id="threshold"
-                    type="number"
-                    value={settings.lowStockThreshold}
-                    onChange={(e) => setSettings({ ...settings, lowStockThreshold: e.target.value })}
-                  />
+                  {selectedOrder.items?.map((item, idx) => (
+                    <div key={idx} className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                      <div>
+                        <p className="font-medium">{item.name}</p>
+                        <p className="text-sm text-gray-500">Qty: {item.quantity}</p>
+                      </div>
+                      <p className="font-semibold">${(item.price * item.quantity).toFixed(2)}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {selectedOrder.shipping_address && (
+                <div>
+                  <p className="text-sm text-gray-500">Shipping Address</p>
+                  <p className="font-medium">
+                    {JSON.stringify(selectedOrder.shipping_address)}
+                  </p>
                 </div>
               )}
-              <Button onClick={handleSave}>Save Changes</Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
 
-        <TabsContent value="security">
-          <Card>
-            <CardHeader>
-              <CardTitle>Security Settings</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="currentPassword">Current Password</Label>
-                <Input id="currentPassword" type="password" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="newPassword">New Password</Label>
-                <Input id="newPassword" type="password" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                <Input id="confirmPassword" type="password" />
-              </div>
-              <Button onClick={handleSave}>Update Password</Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="system">
-          <Card>
-            <CardHeader>
-              <CardTitle>System Settings</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label>Maintenance Mode</Label>
-                  <p className="text-sm text-gray-500">Temporarily disable the storefront</p>
-                </div>
-                <Switch
-                  checked={settings.enableMaintenance}
-                  onCheckedChange={(checked) => setSettings({ ...settings, enableMaintenance: checked })}
-                />
-              </div>
               <div className="pt-4 border-t">
-                <h3 className="font-semibold mb-2">Database</h3>
-                <p className="text-sm text-gray-500 mb-4">Backup and restore your database</p>
-                <div className="flex gap-4">
-                  <Button variant="outline">Backup Database</Button>
-                  <Button variant="outline">Restore Database</Button>
+                <div className="flex justify-between items-center text-lg font-bold">
+                  <span>Total Amount</span>
+                  <span>${parseFloat(selectedOrder.total_amount).toFixed(2)}</span>
                 </div>
               </div>
-              <div className="pt-4 border-t">
-                <h3 className="font-semibold mb-2 text-red-600">Danger Zone</h3>
-                <p className="text-sm text-gray-500 mb-4">Irreversible actions</p>
-                <Button variant="destructive">Clear All Data</Button>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
