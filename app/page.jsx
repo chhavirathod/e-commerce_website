@@ -1,12 +1,3 @@
-// // Add this to your globals.css or tailwind config:
-// // .scrollbar-hide {
-// //   -ms-overflow-style: none;
-// //   scrollbar-width: none;
-// // }
-// // .scrollbar-hide::-webkit-scrollbar {
-// //   display: none;
-// // }
-
 // app/page.jsx (Temporary Test Code)
 // import React from 'react';
 
